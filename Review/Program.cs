@@ -16,7 +16,7 @@ namespace Review
     class Player : IPlayer
     {
         string name;
-        int maxHealth  = 150;
+        int maxHealth  = 100;
         int health;
         EPlayerState state;
 
