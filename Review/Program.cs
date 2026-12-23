@@ -12,12 +12,15 @@ namespace Review
         EPlayerState CheckState();
         void TakeDamage(int damageNum);
         void Heal(int healNum);
+        void AddShield(int shieldNum);
     }
     class Player : IPlayer
     {
         string name;
         int maxHealth = 110;
         int health;
+        int maxShield = 100;
+        int shield = 20;
         EPlayerState state;
 
         public Player()
@@ -35,8 +38,7 @@ namespace Review
 
         public EPlayerState CheckState()
         {
-            bool isLiving = this.health <= 0 ? false : true;
-            if(isLiving == false)
+            if (this.health <= 0)
             {
                 this.health = 0;
                 this.state = EPlayerState.Dead;
@@ -48,26 +50,47 @@ namespace Review
         {
             if (healNum < 0)
             {
-                throw new OverflowException();
+                throw new ArgumentOutOfRangeException(nameof(healNum));
             }
-            
-            if (this.state ==  EPlayerState.Dead) return;
-            this.health += healNum;
-            if(this.health > this.maxHealth)
+            if (this.state == EPlayerState.Dead) return;
+
+            this.health += Math.Min(healNum, this.maxHealth - this.health);
+        }
+
+        public void AddShield(int shieldNum)
+        {
+            if (shieldNum < 0)
             {
-                this.health = this.maxHealth;
+                throw new ArgumentOutOfRangeException(nameof(shieldNum));
             }
+            if (this.state == EPlayerState.Dead) return;
+
+            this.shield += Math.Min(shieldNum, this.maxShield - this.shield);
         }
 
         public void TakeDamage(int damageNum)
         {
             if (damageNum < 0)
             {
-                throw new OverflowException();
+                throw new ArgumentOutOfRangeException(nameof(damageNum));
             }
             if (this.state == EPlayerState.Dead) return;
-            this.health -= damageNum;
+
+            int absorbedDamage = Math.Min(this.shield, damageNum);
+            int remainingDamage = damageNum - absorbedDamage;
+            this.shield -= absorbedDamage;
+            this.health -= remainingDamage;
             CheckState();
+        }
+
+        public int GetShield()
+        {
+            return this.shield;
+        }
+
+        public int GetMaxShield()
+        {
+            return this.maxShield;
         }
 
         public EPlayerState GetState()
