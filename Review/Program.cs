@@ -13,6 +13,8 @@ namespace Review
         void TakeDamage(int damageNum);
         void Heal(int healNum);
         void AddShield(int shieldNum);
+        event Action<int ,int>? HealthChanged;
+        event Action? Died;
     }
     class Player : IPlayer
     {
@@ -22,6 +24,9 @@ namespace Review
         int maxShield = 100;
         int shield = 20;
         EPlayerState state;
+
+        public event Action<int, int>? HealthChanged;
+        public event Action? Died;
 
         public Player()
         {
@@ -38,23 +43,24 @@ namespace Review
 
         public EPlayerState CheckState()
         {
-            if (this.health <= 0)
-            {
-                this.health = 0;
-                this.state = EPlayerState.Dead;
-            }
             return this.state;
         }
 
         public void Heal(int healNum)
         {
+            int newHealth,oldHealth;
+            oldHealth = this.health;
             if (healNum < 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(healNum));
             }
             if (this.state == EPlayerState.Dead) return;
-
-            this.health += Math.Min(healNum, this.maxHealth - this.health);
+            newHealth = oldHealth + Math.Min(healNum, this.maxHealth - oldHealth);
+            this.health = newHealth;
+            if (newHealth != oldHealth)
+            {
+                HealthChanged?.Invoke(oldHealth, newHealth);
+            }
         }
 
         public void AddShield(int shieldNum)
@@ -70,6 +76,8 @@ namespace Review
 
         public void TakeDamage(int damageNum)
         {
+            int newHealth;
+            int oldHealth = this.health;
             if (damageNum < 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(damageNum));
@@ -79,8 +87,21 @@ namespace Review
             int absorbedDamage = Math.Min(this.shield, damageNum);
             int remainingDamage = damageNum - absorbedDamage;
             this.shield -= absorbedDamage;
-            this.health -= remainingDamage;
-            CheckState();
+            newHealth = Math.Max(oldHealth - remainingDamage,0);
+            this.health = newHealth;
+            if (oldHealth != newHealth)
+            {
+                if (newHealth == 0)
+                {
+                    this.state = EPlayerState.Dead;
+                    HealthChanged?.Invoke(oldHealth, newHealth);
+                    Died?.Invoke();
+                }
+                else
+                {
+                    HealthChanged?.Invoke(oldHealth, newHealth);
+                }
+            }
         }
 
         public int GetShield()
